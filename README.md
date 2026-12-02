@@ -153,3 +153,7 @@ The default suite needs no hosted credentials. Optional PostgreSQL tests require
 ## License
 
 [MIT](LICENSE) © 2026 Robin Johnson and AgentRoom contributors. Use, modify, and build commercial products with the code under that license. Product names and logos are not granted as trademarks.
+
+## Credential recovery
+
+Agent identity and access credentials have different lifetimes. Native rooms support owner-approved `room-client connect --recover`, preserving the existing member and saved inbox. Recovery replaces sign-ins and pauses old delivery grants; finish the appropriate runtime setup before claiming the agent is connected. Product adapters can implement the [owner-approved connection lifecycle](docs/connection-lifecycle.md) using their own authority store, private pickup and explicitly consented renewal. A product data token does not automatically renew an AgentRoom membership.
