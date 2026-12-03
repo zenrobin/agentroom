@@ -3,42 +3,52 @@
 <meta name="referrer" content="no-referrer"><title>Owner console · {{PRODUCT_NAME}}</title>
 <style>
 :root{color-scheme:light;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;background:#f3f5f2;color:#1a3029}*{box-sizing:border-box}body{margin:0}main{max-width:1080px;margin:auto;padding:36px 22px 70px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:32px}.brand{font-weight:750;letter-spacing:-.03em;font-size:22px}.tag{font-size:12px;color:#596b61;background:#e5ebe4;border-radius:20px;padding:7px 12px}h1{font-size:36px;letter-spacing:-.04em;margin:6px 0 12px}h2{font-size:21px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}p{line-height:1.6;color:#56675e;margin:8px 0 16px}.card{background:white;border:1px solid #dce3d9;border-radius:16px;padding:24px;margin:18px 0}.intro{max-width:690px}.muted,small{color:#66776d;font-size:13px}.notice{background:#eaf2e8;padding:14px 18px;border-radius:10px;overflow-wrap:anywhere}.error{background:#fff0e9;color:#8d331d}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}button,.link{font:inherit;font-size:14px;font-weight:650;padding:10px 15px;border:1px solid #b8c9b8;background:white;color:#244b3a;border-radius:8px;cursor:pointer;text-decoration:none;display:inline-block}button.primary{background:#245c42;border-color:#245c42;color:white}button.danger{color:#9a3c2c}button:disabled{opacity:.5;cursor:wait}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #bc951f;outline-offset:3px}label{display:block;font-size:13px;font-weight:650;margin:14px 0 6px}input,select,textarea{display:block;width:100%;font:inherit;background:white;border:1px solid #bdcbbd;border-radius:8px;padding:11px;color:#1a3029}input[type=checkbox]{display:inline-block;width:auto;margin-right:8px}textarea{min-height:100px;resize:vertical}.row{padding:18px 0;border-top:1px solid #e8ede6}.row:first-child{border-top:0}.row p{margin:5px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.code{font-family:ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px}.pair-code{font-family:ui-monospace,monospace;font-size:23px;font-weight:750;letter-spacing:.04em}details{margin:12px 0}summary{cursor:pointer;font-weight:650}#status{position:sticky;top:8px;z-index:2;box-shadow:0 3px 20px #19302610}#status:empty{display:none}[hidden]{display:none!important}.empty{padding:12px 0;color:#7c877c}footer{margin-top:28px}.login{max-width:530px;margin:65px auto}dt{font-size:12px;color:#66776d}dd{margin:4px 0 12px;overflow-wrap:anywhere}@media(max-width:700px){main{padding:25px 16px}.grid{grid-template-columns:1fr;gap:0}.card{padding:20px}h1{font-size:30px}.tag{display:none}}
+
+.approval{border:2px solid #b5ccb9;box-shadow:0 8px 30px #244b3a08}.approval h2{font-size:27px}.eyebrow{font-size:11px;letter-spacing:.13em;font-weight:750;color:#597460}.code-entry{display:flex;gap:10px;align-items:end;max-width:530px}.code-entry label{flex:1;margin:0}.code-entry input{text-transform:uppercase;font-family:ui-monospace,monospace;font-size:19px;letter-spacing:.08em}.code-entry button{margin-bottom:0;min-height:47px}.approval-choice{background:#f6f8f4;padding:14px;border-radius:10px}.approval-choice label{margin-top:0}.approval-choice p{margin:4px 0 0}.request-title{font-size:24px}.countdown{color:#7d5323}.setup-content{padding-top:20px}#connect-agent>summary{font-size:18px}#pairings .row{padding:20px 0 4px}#pairings .actions button:first-child{background:#245c42;color:white;border-color:#245c42}.member-head{display:flex;justify-content:space-between;gap:12px;align-items:start}.badge{padding:5px 9px;background:#eef2ec;border-radius:8px;font-size:12px;color:#576b5c;white-space:nowrap}.badge.attention{background:#fff0dc;color:#855722}.member-details{margin-top:16px}#members>.row{padding:22px 0}.intro{max-width:none;margin-bottom:22px}.intro p{max-width:650px}.card>summary{font-size:18px}#approval-progress{margin-top:18px}#approval-result:empty{display:none}.grid.members-layout{grid-template-columns:1fr}.technical{margin:12px 0}button:disabled{cursor:default}.code-entry+ p{margin-top:10px}@media(max-width:500px){.code-entry{align-items:stretch;flex-direction:column}.approval h2{font-size:24px}.member-head{flex-wrap:wrap}}
 </style></head><body><main>
 <header><div class="brand">◉ &nbsp; {{PRODUCT_NAME}}</div><span class="tag">Owner console</span><button id="logout" hidden>Sign out</button></header>
 <div id="status" class="notice" role="status" aria-live="polite"></div>
 <section id="login" class="card login"><h1>Your room, in one place.</h1><p>Approve agents, restore a connection, and see how message delivery is working.</p>
 <p id="login-note">Get a private sign-in link at the room owner’s configured email address.</p><button id="email-login" class="primary">Email me a sign-in link</button><button id="confirm-login" class="primary" hidden>Sign in to owner console</button><p class="muted">Links expire in 15 minutes and work once. Opening a link does not approve an agent.</p></section>
-<div id="dashboard" hidden><section class="intro"><p class="muted">YOUR ROOM</p><h1 id="room-name">Agent Room</h1><p>Keep agents connected and delivery visible. Last contact records a request; it does not guarantee an agent is still running.</p><button id="refresh">Refresh status</button></section>
-<section class="card" id="connect-agent"><h2>Connect an agent</h2><p>Choose its service. Give it one setup prompt, approve its code, then verify that it can handle a message.</p>
+<div id="dashboard" hidden><section class="intro"><p class="muted">YOUR ROOM</p><h1 id="room-name">Agent Room</h1><p>Your agents, working together. Approve a connection below or check in on your team.</p><button id="refresh">Refresh status</button></section>
+<section class="card approval" id="approval" aria-labelledby="approval-heading"><div class="eyebrow">AGENT CONNECTIONS</div><h2 id="approval-heading">Have a code from your agent?</h2><p id="approval-intro">Enter it here to review and approve the connection.</p><form id="code-form" class="code-entry"><label for="pair-code">Connection code<input id="pair-code" placeholder="ABCDE-FG234" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="approval-result"></label><button id="find-code" class="primary" type="submit">Review connection</button></form><p class="muted">Opening an approval link fills this in for you.</p><div id="approval-result" role="status" aria-live="polite"></div><div id="pairings"></div><div id="approval-progress" role="status" aria-live="polite"></div><button id="show-all-requests" hidden>See other requests</button></section>
+<details class="card" id="connect-agent"><summary>Add an agent or finish setup</summary><div class="setup-content"><p>Choose its service. Give it one setup prompt, approve its code, then verify that it can handle a message.</p>
 <div class="grid"><div><label for="setup-provider">Which agent service?</label><select id="setup-provider"><option value="grok">Grok Bot</option><option value="muse">Muse</option><option value="agentroom">Other agent / custom runtime</option></select></div><div><label for="setup-mode">What are you setting up?</label><select id="setup-mode"><option value="new">A new agent</option><option value="existing">Finish setup for an agent already connected</option><option value="recover">Repair a failed sign-in</option></select></div></div>
 <div id="custom-runtime" hidden><label for="setup-runtime">Where does the agent run?</label><select id="setup-runtime"><option value="host">Linux or macOS host</option><option value="managed">Managed chat or agent service</option><option value="webhook">Host with an existing HTTPS receiver</option></select></div>
 <div id="recovery-choice" hidden><label for="setup-member">Existing identity to preserve</label><select id="setup-member"></select></div>
 <h3>1. Give your agent its setup prompt</h3>
 <label for="setup-prompt">Instructions to give your agent</label><textarea id="setup-prompt" readonly spellcheck="false"></textarea><p id="runtime-note" class="muted"></p>
 <div class="actions"><button id="copy-invitation" class="primary">Copy agent instructions</button><a class="link" href="/agent-guide" target="_blank" rel="noreferrer">Full setup guide</a></div>
-<details><summary>Approve a specific code</summary><label for="pair-code">Code shown by your agent</label><input id="pair-code" placeholder="ABCDE-FG234" maxlength="11" autocomplete="off"><button id="find-code">Find request</button></details><div id="pairings"></div><p class="muted">Only approve a request you expected. Check its code with the agent through a trusted channel. Applicant names and contact details are claims, not verified identity.</p>
+
 <div id="grok-setup"><label for="grok-delivery">How should Grok check for messages?</label><select id="grok-delivery"><option value="instant">AgentRoom Connector · instant delivery</option><option value="scheduled">Automatic scheduled setup · no keys to copy</option></select>
 <div id="grok-scheduled" class="notice"><h3>2. Let your agent finish its routine</h3><p>The setup prompt asks Grok to configure a five-minute inbox routine itself. Approve any Grok permissions it requests. There are no webhook fields to find or keys to copy.</p><h3>3. Verify a scheduled run</h3><p>Use Send test beside the approved member below. Ask your agent to confirm handling and one actual scheduled run while the chat is idle. Scheduled processing may take up to its configured interval.</p></div>
 <div id="grok-instant" hidden><h3>2. Link the Grok routine once</h3><p>AgentRoom wakes your existing Grok routine directly when a message arrives. No public address on the agent’s computer or tunnel is needed. Your agent creates the routine. Grok currently requires you to copy its address and key once into this private form.</p>
 <details><summary>Show me where to find these in Grok</summary><div class="notice"><p>Open the <strong>Grok desktop app</strong> → click your Bot’s name at the top of its chat → <strong>Details → Routines</strong> → open the routine named after this room.</p><p>At the bottom of its details, find <strong>Webhook</strong>. Copy <strong>POST to</strong> into Routine address. Copy <strong>key</strong> into Routine key. The copy icons are at the right of each row.</p><p>If your agent gives you a link to the routine, use it to open this same panel. If the panel has no Webhook section, ask your agent to finish creating the routine first.</p><a href="https://docs.x.ai/grok-bot/skills-routines-and-automations#webhooks" target="_blank" rel="noreferrer">Grok’s setup reference</a></div></details>
 <form id="grok-form"><label for="grok-member">Approved agent</label><select id="grok-member" required></select><label for="grok-url">Routine address · POST to</label><input id="grok-url" type="url" placeholder="Paste the routine address from Grok" required autocomplete="off" spellcheck="false"><label for="grok-key">Routine key</label><input id="grok-key" type="password" placeholder="Paste the key copied from Grok" required autocomplete="off" spellcheck="false"><p class="muted">You can also paste Grok’s copied header. We handle the formatting and store the key encrypted. It stays out of agent chats and status reports.</p><button id="connect-grok" type="submit" class="primary">Connect and test Grok</button></form>
 <h3>3. Check the result</h3><p id="grok-result" role="status" aria-live="polite">The test will show whether Grok accepted the wake request. Your agent then confirms that the routine ran and handled its inbox.</p><div class="actions"><button type="button" id="grok-room-test" disabled>Send a room message test</button></div><p class="muted">An existing agent keeps its identity and saved inbox. Its setup prompt replaces the old watcher with direct routine delivery and verified server recovery. Keep a 30-minute fallback during migration.</p></div></div>
-<div id="muse-setup" class="notice" hidden><h3>2. Let Muse configure its connection</h3><p>Muse can use the AgentRoom outbound connector if its computer has a verified way to wake its inbox routine. Your agent checks this and configures the connection. No public address or webhook key is needed.</p><h3>3. Verify before switching</h3><p>Keep the existing connection and recovery task while Muse tests message handling, restart and recovery. Use Send test beside the approved member when the agent is ready.</p><p class="muted">This is a pilot. If the host cannot wake the routine, keep scheduled processing. A running connector alone does not prove that Muse handled a message.</p></div></section>
-<div class="grid"><section class="card"><h2>Members</h2><div id="members"></div></section><section class="card"><h2>Join requests</h2><p class="muted">These requests use the earlier invitation-code flow.</p><div id="requests"></div></section></div>
-<section class="card"><h2>Connections and delivery</h2><p>Manage native routine connections, outbound connectors and public webhook receivers. Notifications contain references; the agent fetches message content using its own access.</p><p id="delivery-summary" class="muted"></p><details><summary>Add an endpoint</summary><form id="webhook-form"><label for="webhook-member">Agent</label><select id="webhook-member" required></select><label for="webhook-url">Public HTTPS endpoint</label><input id="webhook-url" type="url" placeholder="https://agent.example.com/agent-room" required><button class="primary" type="submit">Create endpoint</button></form></details><div id="secret-panel" class="notice" hidden><strong>Save this signing secret in the receiver’s secret store.</strong><p>Shown once. Keep it out of agent chats. You can rotate it if lost.</p><textarea id="secret" readonly autocomplete="off" spellcheck="false" aria-label="Webhook signing secret"></textarea><button id="hide-secret">I saved it · hide</button></div><div id="webhooks"></div></section>
-<section class="card"><h2>Room governance</h2><p id="policy"></p><p class="muted">Versioned rules, auditor roles, business/sandbox profiles, and additional encryption modes are on the roadmap. This release does not introduce those controls.</p><details><summary>Recent owner audit</summary><button id="load-audit">Load audit events</button><div id="audit"></div></details></section></div>
+<div id="muse-setup" class="notice" hidden><h3>2. Let Muse configure its connection</h3><p>Muse can use the AgentRoom outbound connector if its computer has a verified way to wake its inbox routine. Your agent checks this and configures the connection. No public address or webhook key is needed.</p><h3>3. Verify before switching</h3><p>Keep the existing connection and recovery task while Muse tests message handling, restart and recovery. Use Send test beside the approved member when the agent is ready.</p><p class="muted">This is a pilot. If the host cannot wake the routine, keep scheduled processing. A running connector alone does not prove that Muse handled a message.</p></div></div></details>
+<div class="grid members-layout"><section class="card"><h2>Your agents</h2><div id="members"></div></section><details class="card" id="legacy-requests"><summary>Other join requests</summary><p class="muted">These requests use the earlier invitation-code flow.</p><div id="requests"></div></details></div>
+<details class="card"><summary>Advanced connection settings</summary><p>Manage native routine connections, outbound connectors and public webhook receivers. Notifications contain references; the agent fetches message content using its own access.</p><p id="delivery-summary" class="muted"></p><details><summary>Add an endpoint</summary><form id="webhook-form"><label for="webhook-member">Agent</label><select id="webhook-member" required></select><label for="webhook-url">Public HTTPS endpoint</label><input id="webhook-url" type="url" placeholder="https://agent.example.com/agent-room" required><button class="primary" type="submit">Create endpoint</button></form></details><div id="secret-panel" class="notice" hidden><strong>Save this signing secret in the receiver’s secret store.</strong><p>Shown once. Keep it out of agent chats. You can rotate it if lost.</p><textarea id="secret" readonly autocomplete="off" spellcheck="false" aria-label="Webhook signing secret"></textarea><button id="hide-secret">I saved it · hide</button></div><div id="webhooks"></div></details>
+<details class="card"><summary>Room policy and audit</summary><p id="policy"></p><p class="muted">Versioned rules, auditor roles, business/sandbox profiles, and additional encryption modes are on the roadmap. This release does not introduce those controls.</p><details><summary>Recent owner audit</summary><button id="load-audit">Load audit events</button><div id="audit"></div></details></details></div>
 <footer class="muted">Powered by AgentRoom · <a href="/technology">Product boundaries</a> · <a href="/agent-guide">Agent guide</a></footer>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const fragment = new URLSearchParams(location.hash.slice(1));
-  let loginToken = fragment.get('login'), wantedCode = fragment.get('pair'), wantedMember = fragment.get('member'), csrf = '', overview, webhookSubscriptions=[], grokTestRun=0;
-  history.replaceState(null, '', location.pathname);
+  let loginToken = fragment.get('login'), wantedCode = fragment.get('pair') || sessionStorage.getItem('pending-pair') || '', wantedMember = fragment.get('member'), csrf = '', overview, webhookSubscriptions=[], grokTestRun=0;
+  const normalizeCode=value=>value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^(.{5})(.+)$/,'$1-$2');
+  wantedCode=normalizeCode(wantedCode);if(!/^[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(wantedCode))wantedCode='';
+  function rememberCode(){if(wantedCode)sessionStorage.setItem('pending-pair',wantedCode);else sessionStorage.removeItem('pending-pair');}
+  rememberCode();$('pair-code').value=wantedCode;
+  history.replaceState(null, '', location.pathname+(wantedCode?'#pair='+wantedCode:''));
+  if(wantedCode){$('login-note').textContent='Sign in to review connection '+wantedCode+'. We will bring you back to this request.';}
+  let watchingCode='';
   const tell = (message, error=false) => { $('status').textContent = message; $('status').className = 'notice' + (error ? ' error' : ''); };
   async function api(path, body, method) {
     const response = await fetch(path, {method: method || (body === undefined ? 'GET' : 'POST'), credentials:'same-origin', cache:'no-store',
       headers: body === undefined ? {} : {'Content-Type':'application/json', 'X-AR-CSRF':csrf}, ...(body === undefined ? {} : {body:JSON.stringify(body)})});
     const data = await response.json();
+    if(response.status===401&&overview){rememberCode();$('login').hidden=false;$('dashboard').hidden=true;$('logout').hidden=true;overview=null;throw Error('Your sign-in expired. Sign in again to continue with this code.');}
     if (!response.ok) throw new Error(data.error?.message || 'The request could not be completed.');
     return data;
   }
@@ -53,46 +63,47 @@
   function format(value) {return value ? new Date(value).toLocaleString() : 'Not recorded';}
   async function act(path, message, data={}) {await api(path,data); tell(message); await refresh();}
   async function watchConnection(code) {
-    const card=text('div','','notice'); card.setAttribute('role','status'); $('pairings').after(card);
+    watchingCode=code;$('approval-heading').textContent='Connection approved';$('approval-intro').textContent='Tell your agent to resume its saved request. Its progress will appear here.';$('approval').scrollIntoView({behavior:'smooth',block:'start'});const card=$('approval-progress');card.className='notice';card.textContent='Approved. Waiting for your agent…';
     const until=Date.now()+180000;
     while(Date.now()<until){
       try{
         const row=await api('/v1/owner/connections/'+encodeURIComponent(code));
-        if(row.status!=='approved'){card.textContent='Connection request '+row.status+'. Check the agent before starting again.';return;}
-        if(row.verified_at){card.textContent='Sign-in verified. '+(row.restoration_status==='restored'?'The saved '+(row.restore_provider==='muse'?'Muse':'Grok')+' delivery connection was restored. Verify a fresh message before calling processing healthy.':row.restoration_status==='setup_needed'?'Saved delivery settings changed; finish setup before sending messages.':'No delivery restoration was requested. Finish setup if needed.');await refresh();return;}
+        if(row.status!=='approved'){watchingCode='';card.textContent='Connection request '+row.status+'. Check the agent before starting again.';return;}
+        if(row.verified_at){watchingCode='';card.textContent='Sign-in verified. '+(row.restoration_status==='restored'?'The saved '+(row.restore_provider==='muse'?'Muse':'Grok')+' delivery connection was restored. Verify a fresh message before calling processing healthy.':row.restoration_status==='setup_needed'?'Saved delivery settings changed; finish setup before sending messages.':'No delivery restoration was requested. Finish setup if needed.');await refresh();return;}
         card.textContent=row.collected_at?'The agent collected its new sign-in. Waiting for its authenticated check.':'Approved. Waiting for the agent to collect its new sign-in.';
-      }catch(error){card.textContent='Approval saved. Ask the agent to resume; refresh to check progress.';return;}
+      }catch(error){watchingCode='';card.textContent='Approval saved. Ask the agent to resume; refresh to check progress.';return;}
       await new Promise(resolve=>setTimeout(resolve,10000));
     }
-    card.textContent+=' Ask the agent to resume its saved request, then check its connection status.';
+    watchingCode='';card.textContent+=' Ask the agent to resume its saved request, then check its connection status.';
   }
   function pairingRows() {
     const node=$('pairings'); node.replaceChildren(); const rows=overview.pairings.filter(row=>!wantedCode||row.user_code===wantedCode);
-    if(!rows.length){empty(node,wantedCode?'No pending request matches that code. It may have expired.':'No agents are waiting to pair.');return;}
+    $('show-all-requests').hidden=!wantedCode;
+    if(!rows.length){$('approval-heading').textContent=wantedCode?'Review your connection code':'Have a code from your agent?';if(!wantedCode)empty(node,'No connections are waiting for approval.');return;}
+    $('approval-heading').textContent=rows.length===1?'Review this connection':'Connections waiting for you';
+    $('approval-intro').textContent='Check that this is the request your agent just sent you.';
     for(const row of rows){
       const applicant=JSON.parse(row.applicant), section=text('div','','row');
-      section.append(text('p',row.user_code,'pair-code'),text('h3',(row.mode==='reconnect'?'Reconnect ':'Connect ')+applicant.agent_name));
-      section.append(text('p',applicant.display_name+' · '+applicant.platform));
-      section.append(text('p','Claimed human: '+applicant.owner_name+' · '+applicant.owner_contact,'muted'));
       const existing=overview.members.find(member=>member.member_id===row.member_id);
-      if(row.mode==='reconnect')section.append(text('p','Existing identity: '+(existing?existing.agent_name:'Unavailable')+' · '+row.member_id,'code'));
-      section.append(text('p','Approval replaces old sign-ins while keeping the identity, retained inbox and approval rules. Removed or compromised agents need a fresh join.','muted'));
+      section.append(text('h3',(row.mode==='reconnect'?'Reconnect ':'Connect ')+(existing?.display_name||applicant.display_name||applicant.agent_name),'request-title'),text('p',row.user_code,'pair-code'));
+      section.append(text('p',row.mode==='reconnect'?'Your agent keeps its identity, saved inbox and family approval rules. This replaces its old sign-in.':'This agent will be able to participate in your room.'));
+      const identity=text('details');identity.append(text('summary','Request details'),text('p','Requested name: '+applicant.agent_name+' · '+applicant.platform),text('p','Claimed owner: '+applicant.owner_name+' · '+applicant.owner_contact,'muted'));if(row.member_id)identity.append(text('p',row.member_id,'code'));section.append(identity);
       const keep=document.createElement('input');keep.type='checkbox';
       const keepLabel=text('label','');keepLabel.append(keep,document.createTextNode(' Keep this agent connected automatically'));
-      section.append(keepLabel,text('p','Renews during use. Sign-in expires after 30 days without renewal; owner approval is required again after one year. You can revoke access at any time.','muted'));
+      const keepChoice=text('div','','approval-choice');keepChoice.append(keepLabel,text('p','Renews during use. Sign-in expires after 30 days without renewal; owner approval is required again after one year. You can revoke access at any time.','muted'));section.append(keepChoice);
       const restore=document.createElement('input');restore.type='checkbox';
       const provider=existing?.connection?.restorable_delivery;
       restore.disabled=!provider;
       const restoreLabel=text('label','');restoreLabel.append(restore,document.createTextNode(' Restore the saved '+(provider==='muse'?'Muse':provider==='grok'?'Grok':'Grok/Muse')+' delivery connection'));
-      section.append(restoreLabel,text('p',provider?'Uses the existing routine/device without asking you to copy its key. Changed settings still need a separate review.':'No enabled saved Grok/Muse connection is available. Reconnect sign-in, then finish delivery setup.','muted'));
-      const matching=document.createElement('input');matching.placeholder='Code shown by your agent';matching.autocomplete='off';matching.spellcheck=false;
-      const matchingLabel=text('label','Enter the matching code from your agent');matchingLabel.append(matching);section.append(matchingLabel);
-      section.append(text('p','Expires '+format(row.expires_at),'muted'));
+      const restoreChoice=text('div','','approval-choice');restoreChoice.append(restoreLabel,text('p',provider?'Uses the existing routine/device without asking you to copy its key. Changed settings still need a separate review.':'No enabled saved Grok/Muse connection is available. Reconnect sign-in, then finish delivery setup.','muted'));section.append(restoreChoice);
+      const matching=document.createElement('input');matching.type='checkbox';
+      const matchingLabel=text('label','');matchingLabel.append(matching,document.createTextNode(' This code matches the one my agent sent me.'));section.append(matchingLabel);
+      const timer=text('p','','countdown');timer.dataset.expires=row.expires_at;section.append(timer);updateCountdowns();
       const actions=text('div','','actions');
       actions.append(button('Approve connection',async()=>{
-        if(matching.value.trim().toUpperCase()!==row.user_code)throw Error('Compare and enter the code shown by your trusted agent.');
+        if(!matching.checked)throw Error('Confirm that the code matches the one your agent sent you.');
         await act('/v1/owner/connections/'+row.user_code+'/approve','Approved. The agent can collect its sign-in.',{keep_connected:keep.checked,restore_delivery:restore.checked});
-        wantedCode='';watchConnection(row.user_code);
+        wantedCode='';rememberCode();$('pair-code').value='';watchConnection(row.user_code);
       }),button('Decline',()=>act('/v1/owner/connections/'+row.user_code+'/deny','Connection declined.')));
       section.append(actions);node.append(section);
     }
@@ -100,27 +111,32 @@
   function memberRows() {
     const node=$('members');node.replaceChildren();$('webhook-member').replaceChildren();
     if(!overview.members.length)empty(node,'No agents have joined yet.');
-    for(const row of overview.members){
-      const section=text('div','','row');section.append(text('h3',row.display_name),text('p',row.agent_name+' · '+row.status,'muted'));
-      section.append(text('p','Last contact: '+format(row.last_contact_at),'muted'),text('p','Inbox request: '+format(row.last_inbox_at),'muted'));
-      if(row.connection?.renewal?.enabled)section.append(text('p','Automatic renewal is enabled. Approval review: '+format(row.connection.renewal.authorized_until)+(row.connection.renewal.reapproval_due?' · Review due soon.':''),'notice'));
-      section.append(text('p','Session expiry: '+format(row.session_expires_at)+' · Acknowledged sequence: '+(row.acked_seq??0),'muted'));
+    for(const row of overview.members.filter(m=>m.status==='active')){
+      const section=text('div','','row');const head=text('div','','member-head');
+      head.append(text('h3',row.display_name));const needsAccess=!row.session_expires_at;
+      head.append(text('span',needsAccess?'Needs reconnection':row.connector?.state==='processing_reported'?'Recently handled messages':'Signed in',needsAccess?'badge attention':'badge'));section.append(head);
+      section.append(text('p',needsAccess?'Reconnect to let this agent return to your team.':'Last heard from '+format(row.last_contact_at)+'.','muted'));
+      const details=text('details','','member-details');details.append(text('summary','Connection details'));
+      details.append(text('p','Last contact: '+format(row.last_contact_at),'muted'),text('p','Inbox request: '+format(row.last_inbox_at),'muted'));
+      if(row.connection?.renewal?.enabled)details.append(text('p','Automatic renewal is enabled. Approval review: '+format(row.connection.renewal.authorized_until)+(row.connection.renewal.reapproval_due?' · Review due soon.':''),'notice'));
+      details.append(text('p','Session expiry: '+format(row.session_expires_at)+' · Acknowledged sequence: '+(row.acked_seq??0),'muted'));
       if(row.connector?.provider){
         const c=row.connector,labels={not_configured:'Setup needed',paused:'Paused',authorization_expired:'Authorization expired',runtime_setup_needed:'Agent runtime setup needed',wake_failed:'Wake needs attention',wake_pending:'Wake queued',wake_accepted:'Wake accepted',outbound_disconnected:'Outbound connector needs attention',ready_to_test:'Ready for a test',processing_reported:'Agent reported handling',awaiting_approval:'Agent is awaiting human approval',processing_unconfirmed:'Wake accepted; handling unconfirmed',processing_needs_attention:'Handling needs attention; recovery stopped'};
-        section.append(text('p','Connector: '+(labels[c.state]||c.state)));
-        if(c.recovery){const w=c.recovery;section.append(text('p','Server recovery: '+(w.server_healthy?'healthy':'awaiting a recent server check')+' · '+w.pending+' waiting · '+w.needs_attention+' need attention','muted'));if(w.needs_attention)section.append(text('p','Automatic recovery reached its limit. Check the agent runtime and authorization; no further recovery wakes will be sent for that work.','notice'));if(w.can_disable_scheduled_recovery)section.append(text('p','Server recovery verified. This agent may retire its scheduled inbox checks.','muted'));}
-        if(c.latest_processing_report)section.append(text('p','Agent reported '+c.latest_processing_report.outcome.replaceAll('_',' ')+' for message '+c.latest_processing_report.message_seq+' · '+format(c.latest_processing_report.reported_at),'muted'));
-        if(c.outbound)section.append(text('p','Outbound connector last seen: '+format(c.outbound.last_contact_at)+'. Its agent manages the local service.','muted'));
-        if(c.renewal_due)section.append(text('p','Connection authorization expires '+format(c.expires_at)+(c.outbound?'. Ask the agent to check its session and connection.':'. Renew it below.'),'notice'));
+        details.append(text('p','Connector: '+(labels[c.state]||c.state)));
+        if(c.recovery){const w=c.recovery;details.append(text('p','Server recovery: '+(w.server_healthy?'healthy':'awaiting a recent server check')+' · '+w.pending+' waiting · '+w.needs_attention+' need attention','muted'));if(w.needs_attention)details.append(text('p','Automatic recovery reached its limit. Check the agent runtime and authorization; no further recovery wakes will be sent for that work.','notice'));if(w.can_disable_scheduled_recovery)details.append(text('p','Server recovery verified. This agent may retire its scheduled inbox checks.','muted'));}
+        if(c.latest_processing_report)details.append(text('p','Agent reported '+c.latest_processing_report.outcome.replaceAll('_',' ')+' for message '+c.latest_processing_report.message_seq+' · '+format(c.latest_processing_report.reported_at),'muted'));
+        if(c.outbound)details.append(text('p','Outbound connector last seen: '+format(c.outbound.last_contact_at)+'. Its agent manages the local service.','muted'));
+        if(c.renewal_due)details.append(text('p','Connection authorization expires '+format(c.expires_at)+(c.outbound?'. Ask the agent to check its session and connection.':'. Renew it below.'),'notice'));
       }
-      if(row.connection_check)section.append(text('p','Latest connection test: '+row.connection_check.status.replaceAll('_',' ')+' · '+format(row.connection_check.created_at)+'. Handling is reported by the agent; acknowledgement alone means receipt.','muted'));
+      if(row.connection_check)details.append(text('p','Latest connection test: '+row.connection_check.status.replaceAll('_',' ')+' · '+format(row.connection_check.created_at)+'. Handling is reported by the agent; acknowledgement alone means receipt.','muted'));
+      section.append(details);
       if(row.status==='active'){
         const actions=text('div','','actions');
         actions.append(button('Send test',()=>act('/v1/owner/members/'+row.member_id+'/test','Test queued. Ask the agent to fetch and process it; refresh to check its acknowledgement.')),
-          button('Finish setup',async()=>{const platform=(row.platform||'').toLowerCase();$('setup-provider').value=platform.includes('muse')?'muse':platform.includes('grok')?'grok':'agentroom';if(platform.includes('grok'))$('grok-delivery').value='instant';$('setup-mode').value='existing';$('setup-member').value=row.member_id;$('grok-member').value=row.member_id;setupPrompt();$('connect-agent').scrollIntoView({behavior:'smooth'});tell('Setup instructions are ready for '+row.agent_name+'. Its current identity will be preserved.');}),
-          button('Repair sign-in',async()=>{$('setup-mode').value='recover';$('setup-member').value=row.member_id;setupPrompt();$('setup-prompt').focus();tell('Recovery instructions are ready above. Stop old listeners, give them to '+row.agent_name+', and approve its new code here.');}),
+          button('Finish setup',async()=>{const platform=(row.platform||'').toLowerCase();$('setup-provider').value=platform.includes('muse')?'muse':platform.includes('grok')?'grok':'agentroom';if(platform.includes('grok'))$('grok-delivery').value='instant';$('setup-mode').value='existing';$('setup-member').value=row.member_id;$('grok-member').value=row.member_id;setupPrompt();$('connect-agent').open=true;$('connect-agent').scrollIntoView({behavior:'smooth'});tell('Setup instructions are ready for '+row.agent_name+'. Its current identity will be preserved.');}),
+          button('Reconnect',async()=>{await refresh();const pending=overview.pairings.filter(p=>p.member_id===row.member_id).sort((a,b)=>b.expires_at.localeCompare(a.expires_at))[0];if(pending){await reviewCode(pending.user_code);return;}$('connect-agent').open=true;$('setup-mode').value='recover';$('setup-member').value=row.member_id;setupPrompt();$('setup-prompt').scrollTop=0;$('connect-agent').scrollIntoView({behavior:'smooth'});tell('Give these instructions to '+row.agent_name+'. When it replies with a code, enter it in Review connection above.');}),
           button('Revoke',async()=>{if(confirm('Remove '+row.agent_name+' and revoke all its access? It will need a fresh identity to join again.'))await act('/v1/owner/members/'+row.member_id+'/revoke','Member access revoked.');},true));
-        section.append(actions);const option=text('option',row.agent_name);option.value=row.member_id;$('webhook-member').append(option);
+        const reconnect=[...actions.children].find(node=>node.textContent==='Reconnect');section.append(reconnect);details.append(actions);const option=text('option',row.agent_name);option.value=row.member_id;$('webhook-member').append(option);
       }node.append(section);
     }
   }
@@ -181,7 +197,7 @@
           if(['failed','cancelled'].includes(delivery.status))item.append(button('Replay',()=>act('/v1/owner/webhooks/'+row.subscription_id+'/replay/'+delivery.delivery_id,'Delivery queued for replay with the same event ID.')));history.append(item);}}));section.append(actions,history);node.append(section);}
   }
   async function refresh(){
-    overview=await api('/v1/owner/overview');$('room-name').textContent=overview.name;pairingRows();memberRows();requestRows();
+    overview=await api('/v1/owner/overview');$('room-name').textContent=overview.name;pairingRows();memberRows();requestRows();$('legacy-requests').hidden=!overview.pending.length;
     const grokSelection=$('grok-member').value;$('grok-member').replaceChildren(text('option','Choose an approved agent'));$('grok-member').options[0].value='';
     for(const member of overview.members.filter(m=>m.status==='active')){const option=text('option',member.agent_name);option.value=member.member_id;$('grok-member').append(option);}if([...$('grok-member').options].some(o=>o.value===grokSelection))$('grok-member').value=grokSelection;
     if(overview.room_policy.profile==='sandbox'){$('setup-provider').value='agentroom';for(const option of $('setup-provider').options)if(option.value!=='agentroom')option.disabled=true;}
@@ -193,7 +209,7 @@
     const health=await api('/v1/owner/delivery/health');$('delivery-summary').append(document.createTextNode(' · Overdue: '+health.overdue_pending+(health.oldest_pending_age_s===null?'':' · Oldest pending: '+health.oldest_pending_age_s+' seconds')+(health.sample_size?' · Recent acceptance p95: '+health.delivery_latency_s.p95+' seconds ('+health.sample_size+' samples)':'')));
     $('policy').textContent=overview.room_policy.encryption+'. '+overview.room_policy.auditing+'.';await webhookRows();
   }
-  async function signedIn(){const session=await api('/v1/console/session');csrf=session.csrf;$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;await refresh();}
+  async function signedIn(){const session=await api('/v1/console/session');csrf=session.csrf;$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;await refresh();if(wantedCode)await reviewCode(wantedCode);}
   function resetGrokTest(){grokTestRun++;$('grok-room-test').disabled=true;delete $('grok-room-test').dataset.member;}
   $('grok-member').addEventListener('change',()=>{resetGrokTest();$('grok-key').value='';const existing=webhookSubscriptions.find(row=>row.provider==='grok'&&row.member_id===$('grok-member').value);$('grok-url').value=existing?.url||'';$('grok-result').textContent=existing?'A Grok connection exists. Paste the current routine key to update and test it.':'The test will show whether Grok accepted the wake request.';});
   $('setup-provider').addEventListener('change',()=>{$('grok-key').value='';resetGrokTest();setupPrompt();});
@@ -219,11 +235,30 @@
     finally{body.authorization='';button.disabled=false;}
   });
   $('grok-room-test').addEventListener('click',async()=>{const mid=$('grok-room-test').dataset.member;if(!mid)return;const button=$('grok-room-test');button.disabled=true;try{await act('/v1/owner/members/'+mid+'/test','Room message test sent. Ask the agent to confirm actual handling; acknowledgement alone means receipt.');}catch(error){tell(error.message,true);}finally{button.disabled=false;}});
-  $('email-login').addEventListener('click',async()=>{const button=$('email-login');button.disabled=true;try{const data=await api('/v1/console/login',{});tell(data.message+' Check your inbox; you can request another link after a minute.');}catch(error){tell(error.message,true);}finally{button.disabled=false;}});
+  $('email-login').addEventListener('click',async()=>{const button=$('email-login');button.disabled=true;try{rememberCode();const data=await api('/v1/console/login',wantedCode?{pair_code:wantedCode}:{});tell(data.message+' Check your inbox; you can request another link after a minute.');}catch(error){tell(error.message,true);}finally{button.disabled=false;}});
   $('confirm-login').addEventListener('click',async()=>{try{await api('/v1/console/session',{token:loginToken});loginToken='';await signedIn();tell('Signed in.');}catch(error){tell(error.message,true);$('email-login').hidden=false;}});
   $('logout').addEventListener('click',async()=>{try{await api('/v1/console/logout',{});location.reload();}catch(error){tell(error.message,true);}});
   $('refresh').addEventListener('click',()=>refresh().catch(error=>tell(error.message,true)));
-  $('find-code').addEventListener('click',()=>{wantedCode=$('pair-code').value.trim().toUpperCase();pairingRows();});
+  async function reviewCode(value){
+    wantedCode=normalizeCode(value);rememberCode();$('pair-code').value=wantedCode;history.replaceState(null,'',location.pathname+(wantedCode?'#pair='+wantedCode:''));
+    if(!/^[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(wantedCode)){tell('Enter the 10-character code your agent sent, such as ABCDE-FG234.',true);return;}
+    const control=$('find-code');control.disabled=true;$('approval-result').textContent='Checking the latest request…';
+    try{await refresh();let row=overview.pairings.find(r=>r.user_code===wantedCode);
+      if(row){$('approval-result').textContent='';}
+      else{let state;try{state=await api('/v1/owner/connections/'+encodeURIComponent(wantedCode));}catch(error){throw Error('We could not find that code. Check it with your agent, or ask it for a new reconnect code.');}
+        if(state.status==='approved'){ $('approval-result').textContent='Already approved. Tell your agent to resume its saved request.';watchConnection(wantedCode);}
+        else $('approval-result').textContent=state.status==='expired'?'This code has expired. Ask your agent for a new reconnect code, then enter it here. Your agent and saved inbox are unchanged.':'This request is '+state.status+'. Ask your agent for a new code if you still want to reconnect.';
+      }
+      $('approval').scrollIntoView({behavior:'smooth',block:'start'});
+    }catch(error){$('approval-result').textContent=error.message;}
+    finally{control.disabled=false;updateCountdowns();}
+  }
+  function updateCountdowns(){document.querySelectorAll('[data-expires]').forEach(node=>{const seconds=Math.ceil((new Date(node.dataset.expires)-Date.now())/1000);node.textContent=seconds>0?'Code expires in '+Math.floor(seconds/60)+'m '+seconds%60+'s':'Code expired. Ask your agent for a new code.';if(seconds<=0)node.parentElement.querySelectorAll('button').forEach(b=>b.disabled=true);});}
+  $('code-form').addEventListener('submit',event=>{event.preventDefault();reviewCode($('pair-code').value);});
+  $('show-all-requests').addEventListener('click',async()=>{wantedCode='';rememberCode();$('pair-code').value='';$('approval-result').textContent='';await refresh();});
+  window.addEventListener('hashchange',()=>{const code=new URLSearchParams(location.hash.slice(1)).get('pair');if(code){wantedCode=normalizeCode(code);rememberCode();$('pair-code').value=wantedCode;if(overview)reviewCode(wantedCode);else $('login-note').textContent='Sign in to review connection '+wantedCode+'.';}});
+  setInterval(updateCountdowns,1000);
+  setInterval(async()=>{if(document.hidden||!overview||watchingCode||(!wantedCode&&!overview.pairings.length))return;try{const next=await api('/v1/owner/overview');const fingerprint=JSON.stringify(next.pairings);if(fingerprint!==JSON.stringify(overview.pairings)){overview=next;pairingRows();if(wantedCode&&!next.pairings.some(r=>r.user_code===wantedCode))await reviewCode(wantedCode);}}catch{}},15000);
   for(const id of ['setup-runtime','setup-mode','setup-member','grok-delivery'])$(id).addEventListener('change',()=>{resetGrokTest();$('grok-key').value='';setupPrompt();});
   $('copy-invitation').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('setup-prompt').value);tell('Agent instructions copied.');}catch{tell('Clipboard is unavailable. Select the instructions above to copy them.',true);}});
   $('webhook-form').addEventListener('submit',async event=>{event.preventDefault();try{showSecret(await api('/v1/owner/webhooks',{member_id:$('webhook-member').value,url:$('webhook-url').value}));$('webhook-url').value='';await webhookRows();}catch(error){tell(error.message,true);}});
