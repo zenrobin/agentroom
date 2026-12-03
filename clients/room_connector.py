@@ -21,7 +21,7 @@ try:
 except ImportError:
     from room_client import ClientError, Credentials, InboxStore, RoomClient
 
-VERSION = '1.7'
+VERSION = '1.9.0'
 
 
 class WakeStore(InboxStore):
@@ -101,7 +101,7 @@ def stream_once(client, sid, store, command):
         client.data=client.credentials.load()
         client.check_identity()
         if client.data.get('auth_failed'):
-            raise ClientError('Sign-in needs repair; keep the saved credentials',3)
+            client.approval_required()
         if client.data.get('expires_at',0)<=time.time()+300:
             client.refresh()
         token=client.data['access_token']
@@ -175,6 +175,7 @@ def main(argv=None):
     init.add_argument('--wake-command',nargs=argparse.REMAINDER,required=True)
     commands.add_parser('run')
     commands.add_parser('status')
+    commands.add_parser('rebind',help='Reconnect the approved delivery grant using the saved device and wake hook')
     args=parser.parse_args(argv)
     client=None
     try:
@@ -192,8 +193,8 @@ def main(argv=None):
             config=configuration.load()
             if config and (config.get('url'),config.get('member_id'))!=client.bound_identity:
                 raise ClientError('Connector belongs to another room or member',3)
-            if args.command=='init':
-                command=args.wake_command
+            if args.command in {'init','rebind'}:
+                command=args.wake_command if args.command=='init' else config.get('wake_command')
                 if not command or not Path(command[0]).is_absolute() or not os.access(command[0],os.X_OK):
                     raise ClientError('Give the actual local wake hook executable as an absolute path, followed by its fixed arguments',2)
                 if not config:

@@ -82,7 +82,7 @@ def test_doctor_keeps_working_when_the_room_has_no_rules_route(tmp_path, monkeyp
                         original(self, credentials, transport=httpx.MockTransport(handle), **kwargs))
     assert cli.main(['doctor']) == 0
     report = json.loads(capsys.readouterr().out)
-    assert report['ready'] is True and report['rules_version'] is None and report['client_version'] == '1.8.0'
+    assert report['ready'] is True and report['rules_version'] is None and report['client_version'] == cli.CLIENT_VERSION
     def deny(request):
         if request.url.path == '/v1/rules':
             return httpx.Response(403, json={'error': {'code': 'forbidden', 'message': 'forbidden'}})

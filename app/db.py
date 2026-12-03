@@ -121,6 +121,7 @@ def initialize(path):
                 upgrade_watchdog(conn)
                 upgrade_outbound(conn)
                 upgrade_room_rules(conn)
+                upgrade_connection_lifecycle(conn)
                 if not ready(conn):
                     raise RuntimeError('Unsupported PostgreSQL schema version; run the migration first')
         finally:
@@ -164,6 +165,7 @@ def initialize(path):
                 upgrade_watchdog(conn)
                 upgrade_outbound(conn)
                 upgrade_room_rules(conn)
+                upgrade_connection_lifecycle(conn)
         if version != SCHEMA_VERSION:
             raise RuntimeError('Unsupported database schema version')
     finally:
@@ -316,6 +318,22 @@ def upgrade_operations(conn):
         conn.execute('UPDATE operations_version SET version=2')
 
 
+def connection_lifecycle_ready(conn):
+    if getattr(conn, 'postgres', False):
+        exists = conn.execute("SELECT to_regclass('public.connection_lifecycle_version')").fetchone()[0]
+    else:
+        exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='connection_lifecycle_version'").fetchone()
+    return bool(exists) and conn.execute('SELECT version FROM connection_lifecycle_version').fetchone()[0] == 1
+
+
+def upgrade_connection_lifecycle(conn):
+    if connection_lifecycle_ready(conn):
+        return
+    for statement in Path(__file__).with_name('connection-lifecycle.sql').read_text().split(';'):
+        if statement.strip():
+            conn.execute(statement)
+
+
 def dependency(request: Request):
     conn = connect(target(request.app.state.settings))
     try:
@@ -358,7 +376,7 @@ def rows(conn, sql, args=()):
 
 def ready(conn):
     return (conn.execute('SELECT 1').fetchone()[0] == 1 and conn.execute('SELECT version FROM schema_version').fetchone()[0] == SCHEMA_VERSION
-            and console_ready(conn) and operations_ready(conn) and provider_setup_ready(conn) and connector_ready(conn) and watchdog_ready(conn) and outbound_ready(conn) and room_rules_ready(conn))
+            and console_ready(conn) and operations_ready(conn) and provider_setup_ready(conn) and connector_ready(conn) and watchdog_ready(conn) and outbound_ready(conn) and room_rules_ready(conn) and connection_lifecycle_ready(conn))
 
 
 def audit(conn, actor, action, target=None, ip=None, detail=None):

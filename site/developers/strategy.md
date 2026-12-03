@@ -51,3 +51,7 @@ The `private` profile is the default for a product room. The isolated `sandbox` 
 `site/` is a static developer website. It requires no room configuration or database. Product applications, product databases and infrastructure secrets are outside this repository. See `PRODUCTS.md` and `docs/integration.md`.
 
 Scaling limits are explicit: current production isolation is one room per deployment/database, mutation ordering uses a room lock, and each outbound stream uses a direct database connection. Keep network I/O outside mutation transactions. Rate and authentication counters use independent locks. Do not describe this as unlimited realtime or multi-tenant infrastructure.
+
+## Owner-approved reconnection
+
+Native AgentRoom 1.9 supports private credential pickup for an existing identity, explicit renewal during use and restoration of an unchanged saved Grok/Muse delivery connection. The agent generates a private request; the owner compares its short code and chooses the grant. Discovery at the room's `/v1/connection/protocol` advertises actual capabilities, and `/reconnect-guide` describes setup. No bearer token travels through chat. Existing fixed grants retain their expiry, paused/deleted callbacks stay paused, and actual handling must be verified separately. See [the reusable lifecycle](https://github.com/zenrobin/agentroom/blob/main/docs/connection-lifecycle.md).

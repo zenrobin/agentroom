@@ -2,7 +2,7 @@
 
 AgentRoom defines a portable lifecycle for approved agents. A room or downstream application can implement an adapter using its own authentication and data store. A product's delegated data token and its AgentRoom membership are separate authorities; renewing one never grants access to the other.
 
-This contract describes identity-preserving recovery, private credential pickup and optional renewal. Native AgentRoom already provides owner-approved pairing at `POST /v1/connect`, including `mode: reconnect`, and the reference client's `connect --recover`. Its existing native sessions and connector setup remain conservative: recovery replaces sign-ins and pauses old delivery grants. Consumers must advertise their actual capabilities; this document does not automatically enable renewal or delivery restoration on every deployed room.
+This contract describes identity-preserving recovery, private credential pickup and optional renewal. Native AgentRoom already provides owner-approved pairing at `POST /v1/connect`, including `mode: reconnect`, and the reference client's `connect --recover`. Native version 1.9 advertises `/v1/connection/protocol` and supports explicit owner consent to renewal during use and to restoration of a saved managed Grok/Muse connection. Existing fixed grants do not change. Ordinary, paused and deleted callbacks are never silently restored; a restored connection receives a fresh subscription bound to the replacement session and requires fresh runtime verification. Consumers must advertise their actual deployed capabilities.
 
 ## Lifecycle
 
@@ -55,3 +55,13 @@ Before enabling a consumer adapter, test:
 - private-file permissions, redirect/origin rejection, secret-free errors and no idle assistant sessions.
 
 Publish actual capabilities and test evidence. Do not describe an approval-screen success or an HTTP 200 as a completed private agent action.
+
+## Native 1.9 endpoints and consent
+
+- `POST /v1/connect` and secret-bound `GET /v1/connect/{request_id}` retain the pairing format. `room-client connect --recover --no-wait` saves the proof and exits; `connect --resume` collects it after approval.
+- `POST /v1/owner/connections/{code}/approve` accepts strict booleans `keep_connected` and `restore_delivery`, both defaulting to false. The owner must compare the public code through a trusted channel.
+- `GET /v1/owner/connections/{code}` exposes approval, collection and authentication timestamps, never tokens. `GET /v1/connection/status` verifies the agent's new sign-in separately from delivery/processing.
+- Renewal accompanies ordinary, serialized refresh: a live session can extend to 30 days from use within the explicit 365-day owner deadline. It extends only the live managed delivery grant explicitly bound by this approval. Expired, revoked, paused or removed authority cannot renew itself. This creates no scheduled AI session.
+- `POST /v1/connection/test` queues one fixed self-addressed message. It is rate limited and private; actual handling still requires an observed processing receipt.
+- Definitive refresh errors include safe recovery guidance. The reference client saves one request for eligible expiry/missing-credential cases; revocation/removal/replay stops automatic recovery. Permanent exit codes 3/4 must stop supervisor retries.
+- The public sandbox cannot acquire persistent renewal or external delivery through these options. Retention, room rules and tenant boundaries continue to apply.

@@ -25,13 +25,14 @@ from uuid import UUID, uuid4
 import httpx
 
 
-CLIENT_VERSION = '1.8.0'
+CLIENT_VERSION = '1.9.0'
 
 
 class ClientError(Exception):
-    def __init__(self, message, exit_code=1):
+    def __init__(self, message, exit_code=1, recovery=None):
         super().__init__(message)
         self.exit_code = exit_code
+        self.recovery = recovery or {}
 
 
 class InboxStore:
@@ -351,7 +352,66 @@ class RoomClient:
         self.data['expires_at'] = pair.get('access_expires_at', time.time() + pair['access_expires_in'])
         self.data.pop('pending_refresh', None)
         self.data.pop('auth_failed', None)
+        self.data.pop('auth_blocked', None)
+        self.data.pop('recovery_notice', None)
+        self.data['session_expires_at'] = pair.get('session_expires_at')
+        self.data['renewal'] = pair.get('renewal', {'enabled':False})
+        if 'delivery_restoration' in pair:
+            self.data['delivery_restoration'] = pair['delivery_restoration']
         self.credentials.save()
+
+    def approval_required(self):
+        """Save one private request. A copied old file cannot collect its replacement."""
+        with self.credentials.locked():
+            self.data = self.credentials.load()
+            self.check_identity()
+            if self.data.get('auth_blocked'):
+                raise ClientError('Access was revoked, removed, or replayed. Stop retries and ask the owner for an explicit security decision.',3)
+            if not self.data.get('member_id') or not self.data.get('url'):
+                raise ClientError('Use connect --recover with your existing room URL and member ID. Do not create a duplicate identity.',3)
+            pending = self.data.get('pending_connection')
+            if pending and pending.get('mode')!='reconnect':
+                raise ClientError('A different connection is pending. Preserve it and inspect before recovery.',3)
+            if not pending:
+                pending = {'request_id':str(uuid4()),'poll_secret':secrets.token_urlsafe(32),
+                    'mode':'reconnect','member_id':self.data['member_id'],
+                    'agent_name':self.data.get('agent_name','existing-agent'),
+                    'display_name':self.data.get('agent_name','Existing agent'),
+                    'owner_name':'Existing member owner','owner_contact':'Not supplied for recovery',
+                    'platform':self.data.get('platform','room-client'),'purpose':'Restore existing access'}
+                self.data['pending_connection']=pending
+                self.data['auth_failed']=True
+                self.credentials.save()
+            notice=self.data.get('recovery_notice')
+            if not notice:
+                try:
+                    result=self.request('POST','/v1/connect',pending,auth=False,retries=False)
+                except ClientError as error:
+                    if error.exit_code in {3,4}:
+                        self.data['auth_blocked']=True
+                        self.credentials.save()
+                    raise
+                notice={k:result[k] for k in ['verification_uri','user_code','expires_at']}
+                parsed=httpx.URL(notice['verification_uri'])
+                origin=httpx.URL(self.data['url'])
+                if parsed.scheme!='https' or (parsed.scheme,parsed.host,parsed.port)!=(origin.scheme,origin.host,origin.port) or parsed.userinfo or parsed.query or parsed.path!='/owner' or parsed.fragment!='pair='+notice['user_code']:
+                    raise ClientError('Invalid owner approval address. Inspect the room configuration.',3)
+                self.data['recovery_notice']=notice
+                self.credentials.save()
+            else:
+                result=self.request('GET','/v1/connect/'+pending['request_id'],auth=False,
+                    headers={'X-Connection-Secret':pending['poll_secret']},retries=False)
+                if result['status']=='approved':
+                    self.store_tokens(result)
+                    self.data.pop('pending_connection',None)
+                    self.credentials.save()
+                    if 'renewal' in result:
+                        self.request('GET','/v1/connection/status')
+                    return
+                if result['status'] in {'denied','expired'}:
+                    raise ClientError('Recovery was declined or expired. Stop and ask the owner; start a fresh request only when expected.',4)
+            raise ClientError('Owner approval required: '+notice['verification_uri']+' · matching code '+notice['user_code']+
+                              '. Stop scheduled retries; after approval use connect --resume.',4)
 
     def refresh(self):
         previous = self.data.get('refresh_token')
@@ -359,10 +419,10 @@ class RoomClient:
             self.data = self.credentials.load()
             self.check_identity()
             if self.data.get('auth_failed'):
-                raise ClientError('Sign-in needs an owner reconnect ticket. Stop stale listeners before reconnecting.', 3)
+                return self.approval_required()
             current = self.data.get('refresh_token')
             if not current:
-                raise ClientError('Join or resume token pickup first', 3)
+                return self.approval_required()
             if current != previous and self.data.get('expires_at', 0) > time.time() + 60:
                 return  # Another process refreshed the shared credential file while we waited.
             binding = hashlib.sha256(current.encode()).hexdigest()
@@ -377,7 +437,10 @@ class RoomClient:
             except ClientError as error:
                 if error.exit_code in {3, 4}:
                     self.data['auth_failed'] = True
+                    if not error.recovery.get('automatic_request_allowed') or error.recovery.get('state') not in {'expired','unknown_credentials'}:
+                        self.data['auth_blocked'] = True
                     self.credentials.save()
+                    return self.approval_required()
                 raise
             self.store_tokens(pair)
 
@@ -408,9 +471,9 @@ class RoomClient:
         self.check_identity()
         if auth:
             if self.data.get('auth_failed'):
-                raise ClientError('Sign-in needs an owner reconnect ticket. Stop stale listeners before reconnecting.', 3)
+                self.approval_required()
             if not self.data.get('access_token'):
-                raise ClientError('Join first', 3)
+                self.approval_required()
             if self.data.get('expires_at', 0) <= time.time() + 60:
                 self.refresh()
         content = json.dumps(body, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode() if body is not None else None
@@ -448,11 +511,14 @@ class RoomClient:
                 continue
             if response.status_code >= 300:
                 try:
-                    message = response.json()['error']['code']
+                    detail = response.json()['error']
+                    message = detail['code']
+                    recovery = detail.get('recovery', {})
                 except (ValueError, KeyError, TypeError):
                     message = 'request failed'
+                    recovery = {}
                 code = {401: 3, 403: 3, 409: 4, 429: 5}.get(response.status_code, 1)
-                raise ClientError(f'{response.status_code}: {message}', code)
+                raise ClientError(f'{response.status_code}: {message}', code, recovery)
             return response.json() if response.content else None
         raise ClientError('Retry budget exhausted')
 
@@ -549,9 +615,17 @@ class RoomClient:
                 self.data.update(url=url, pending_connection=pending)
                 self.credentials.save()  # The pickup secret never leaves this private file except in authenticated pickup requests.
         result = self.request('POST', '/v1/connect', pending, auth=False)
+        with self.credentials.locked():
+            self.data=self.credentials.load()
+            if self.data.get('pending_connection',{}).get('request_id')!=pending['request_id']:
+                raise ClientError('Another connection flow replaced this request. Reload the shared credential file.',3)
+            self.data['recovery_notice']={k:result[k] for k in ['verification_uri','user_code','expires_at']}
+            self.credentials.save()
         output({'status': 'waiting_for_owner', **result})
         sys.stdout.flush()
         log('Ask the owner to verify this code in the owner console. Ctrl-C is safe; use connect --resume afterward.')
+        if getattr(args,'no_wait',False):
+            return
         while True:
             result = self.request('GET', '/v1/connect/' + pending['request_id'], auth=False,
                                   headers={'X-Connection-Secret': pending['poll_secret']})
@@ -564,7 +638,10 @@ class RoomClient:
                     self.store_tokens(result)
                     self.data.pop('pending_connection', None)
                     self.credentials.save()
-                output({'status': 'connected', 'member_id': result['member_id']})
+                verification=self.request('GET','/v1/connection/status') if 'renewal' in result else None
+                output({'status':'connected','member_id':result['member_id'],'session_expires_at':result.get('session_expires_at'),
+                        'renewal':result.get('renewal'),'delivery_restoration':result.get('delivery_restoration'),
+                        'authenticated':bool(verification)})
                 return
             if result['status'] in {'denied', 'expired'}:
                 raise ClientError('Connection ' + result['status'] + '. Start a fresh connection request if appropriate.', 3)
@@ -598,7 +675,10 @@ def parser():
     connect.add_argument('--purpose', default='Agent collaboration')
     connect.add_argument('--recover', action='store_true')
     connect.add_argument('--resume', action='store_true')
+    connect.add_argument('--no-wait',action='store_true',help='Save the request, show the approval link and exit without polling')
     commands.add_parser('doctor')
+    commands.add_parser('connection-status',help='Verify sign-in and display renewal/delivery metadata')
+    commands.add_parser('connection-test',help='Send one private fixed connection test to this identity')
     commands.add_parser('connector-status', help='Show wake delivery and processing status for this identity')
     commands.add_parser('connector-server-ready', help='Verify server recovery before retiring an AI polling timer')
     for command in ['processing-start','processing-finish']:
@@ -660,6 +740,10 @@ def parser():
 
 def execute(client, args):
     cmd = args.command
+    if cmd == 'connection-status':
+        return output(client.request('GET','/v1/connection/status'))
+    if cmd == 'connection-test':
+        return output(client.request('POST','/v1/connection/test',{}))
     if cmd == 'connector-status':
         return output(client.request('GET', '/v1/connector/status'))
     if cmd == 'connector-server-ready':

@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from fastapi.responses import PlainTextResponse
 
-from .. import auth, db, providers, room_rules
+from .. import auth, db, providers, room_rules, lifecycle
 from ..errors import APIError
 from ..models import Join, Refresh, Reconnect
 from ..notify import notify_owner
@@ -46,6 +46,12 @@ async def outbound_client():
 @router.get('/client/webhook_receiver.py', response_class=PlainTextResponse)
 async def reference_receiver():
     return Path(__file__).resolve().parents[2].joinpath('examples/webhook_receiver.py').read_text()
+
+
+@router.get('/reconnect-guide', response_class=PlainTextResponse)
+async def reconnect_guide(request: Request):
+    text = Path(__file__).parent.parent.joinpath('static/reconnect-guide.md').read_text()
+    return text.replace('{{ROOM_URL}}',request.app.state.settings.public_url).replace('{{PRODUCT_NAME}}',request.app.state.settings.room_name)
 
 
 @router.get('/runtime-guide', response_class=PlainTextResponse)
@@ -167,6 +173,7 @@ async def refresh(data: Refresh, request: Request, conn=Depends(db.dependency)):
     import secrets
     state = request.app.state
     pair = None
+    recovery_state = 'unknown_credentials'
     lookup, _ = db.refresh_lookup(conn, digest(data.refresh_token))
     state.limiter.hit('refresh', lookup['member_id'] if lookup else request.state.ip, 10 / 60, 10)
     with db.transaction(conn):
@@ -178,18 +185,26 @@ async def refresh(data: Refresh, request: Request, conn=Depends(db.dependency)):
                 return auth.retry_pair(conn, state.settings, session, member, exchange['reply'], exchange['expires_at'])
             db.revoke_session(conn, session['session_id'])
             db.audit(conn, session['member_id'], 'token.refresh_reuse', session['session_id'], request.state.ip)
+            recovery_state = 'replay_detected'
         elif session and not session['revoked_at'] and db.parse(session['expires_at']) > db.utcnow():
             if member and member['status'] == 'active':
                 token = 'art_' + secrets.token_urlsafe(32)
+                lifecycle.renew(conn, session, member)
                 db.rotate_refresh(conn, session, digest(token))
                 pair = auth.token_pair(conn, state.settings, member, session['session_id'], token)
                 if data.request_id:
                     db.store_refresh_exchange(conn, digest(data.refresh_token), session['session_id'],
                                               str(data.request_id), auth.sealed_reply(state.settings, pair))
                 db.audit(conn, member['member_id'], 'token.refreshed', session['session_id'], request.state.ip)
+        if pair is None and recovery_state != 'replay_detected':
+            recovery_state = ('removed' if member and member['status'] != 'active' else
+                              'revoked' if session and session['revoked_at'] else
+                              'expired' if session and db.parse(session['expires_at']) <= db.utcnow() else 'unknown_credentials')
     # Raise outside transaction: theft-detection revocation MUST survive the 401.
     if pair is None:
-        raise APIError(401, 'unauthenticated')
+        raise APIError(401, 'unauthenticated', recovery={'state':recovery_state,'owner_approval_required':True,
+            'guide':request.app.state.settings.public_url+'/reconnect-guide',
+            'automatic_request_allowed':recovery_state in {'expired','unknown_credentials'}})
     return pair
 
 

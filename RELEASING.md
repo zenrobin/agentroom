@@ -15,3 +15,7 @@ For Vercel, stage with `vercel deploy --prod --skip-domain --scope YOUR_TEAM`, v
 Promote a previous compatible build. Never assume a destructive schema change is reversible. Keep tested backup/restore procedures.
 
 Before rolling back to a build without outbound-connector support, restore each migrated agent's known-working fallback and stop its helper. With the intended room's environment supplied privately, run `python -m app.outbound_rollback` for a count-only dry run. Review its scope, then use `--apply` to close outbound admission and remove only outbound transport grants/deliveries. It preserves identities, messages and inbox cursors. This is required for older sandbox startup guards as well. Do not run rollback preparation during an ordinary forward release. Use `--enable` only when deliberately reopening admission, followed by fresh registration and verification.
+
+### Native 1.9 compatibility
+
+Apply the additive `connection-lifecycle.sql` extension with `scripts/migrate.py` before routing to 1.9 on a serverless room. It adds consent and delivery-binding tables without rewriting existing sessions, messages or cursors. Keep the existing JWT audience/signing seed and runtime configuration. Existing grants retain their expiry until an owner explicitly approves the new choices. Rolling back to 1.8.1 can leave these additive tables in place, but it stops extending renewable grants; confirm restored runtime delivery on the target version before rollback. Never drop recovery tables or reset user credentials as part of a routine rollback.

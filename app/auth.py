@@ -13,7 +13,7 @@ from fastapi import Depends, Request
 from . import db
 from .errors import APIError
 from .signing import digest
-from . import sandbox
+from . import sandbox, lifecycle
 
 NEGOTIATION_TYPES = {'propose', 'counter', 'accept', 'decline', 'withdraw', 'commit', 'expire'}
 
@@ -49,7 +49,7 @@ def new_tokens(conn, settings, member):
 
 def token_pair(conn, settings, member, sid, refresh):
     token = issue_access(settings, member, sid, db.role_scopes(conn, member['role']))
-    return {'member_id': member['member_id'], 'access_token': token,
+    return {**lifecycle.metadata(conn, sid), 'member_id': member['member_id'], 'access_token': token,
             'refresh_token': refresh, 'access_expires_in': max(0, jwt.decode(token, options={'verify_signature': False})['exp'] - int(db.utcnow().timestamp())),
             'access_expires_at': jwt.decode(token, options={'verify_signature': False})['exp']}
 
