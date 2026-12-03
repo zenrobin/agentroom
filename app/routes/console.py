@@ -10,7 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import Field, model_validator
 
-from .. import auth, console, db, negotiation, operations
+from .. import auth, console, db, negotiation, operations, lifecycle
 from ..errors import APIError
 from ..models import Join, StrictModel
 from ..notify import send_owner_login
@@ -21,6 +21,11 @@ router = APIRouter()
 
 class Login(StrictModel):
     token: str = Field(pattern=r'^[A-Za-z0-9_-]{43}$')
+
+
+class ConnectionDecision(StrictModel):
+    keep_connected: bool = Field(default=False, strict=True)
+    restore_delivery: bool = Field(default=False, strict=True)
 
 
 class Device(Join):
@@ -106,6 +111,8 @@ async def overview(request: Request, conn=Depends(db.dependency)):
     with db.transaction(conn):
         db.expire_joins(conn)
     operations.connection_checks(conn,members)
+    for member in members:
+        member['connection'] = lifecycle.for_member(conn,member['member_id'])
     return {'name': settings.room_name, 'members': members, 'pending': db.list_joins(conn, 'pending'),
             'pairings': db.rows(conn, "SELECT user_code,mode,member_id,applicant,expires_at FROM device_connections WHERE status='pending' AND expires_at>? ORDER BY created_at", (db.stamp(),)),
             'invitation': {'guide': settings.public_url + '/agent-guide', 'room_code': settings.room_code},
@@ -198,6 +205,9 @@ async def connect_poll(request_id: str, request: Request, conn=Depends(db.depend
         else:
             pair = auth.new_tokens(conn, request.app.state.settings, member)
             sid = jwt.decode(pair['access_token'], options={'verify_signature': False})['sid']
+            restored = lifecycle.activate(conn,request.app.state.settings,request_id,sid,member['member_id'])
+            pair = auth.token_pair(conn,request.app.state.settings,member,sid,pair['refresh_token'])
+            pair['delivery_restoration'] = restored or {'status':'not_requested'}
             conn.execute('UPDATE device_connections SET reply=?,session_id=?,reply_expires_at=? WHERE request_id=?',
                          (auth.sealed_reply(request.app.state.settings, pair), sid, db.stamp(db.utcnow() + timedelta(minutes=5)), request_id))
             db.audit(conn, member['member_id'], 'connection.collected', request_id, request.state.ip)
@@ -205,7 +215,8 @@ async def connect_poll(request_id: str, request: Request, conn=Depends(db.depend
 
 
 @router.post('/v1/owner/connections/{code}/{decision}', dependencies=[Depends(auth.owner_auth)])
-async def decide(code: str, decision: Literal['approve', 'deny'], request: Request, conn=Depends(db.dependency)):
+async def decide(code: str, decision: Literal['approve', 'deny'], request: Request, data: ConnectionDecision | None = None, conn=Depends(db.dependency)):
+    choices = data or ConnectionDecision()
     with db.transaction(conn):
         row = db.one(conn, 'SELECT * FROM device_connections WHERE user_code=?', (code,))
         if not row:
@@ -221,7 +232,9 @@ async def decide(code: str, decision: Literal['approve', 'deny'], request: Reque
                     raise APIError(409, 'fresh_join_required')
                 if member['role']=='sandbox_peer':
                     raise APIError(409,'internal_identity','Simulated peers cannot be reconnected.')
+                approval = lifecycle.authorize(conn,row['request_id'],mid,request.app.state.settings,keep_connected=choices.keep_connected,restore_delivery=choices.restore_delivery)
                 db.revoke_member(conn, mid)
+                lifecycle.save_approval(conn,approval)
                 # Invalidate every other recovery grant for the old session/identity.
                 conn.execute('DELETE FROM reconnect_tickets WHERE member_id=?', (mid,))
                 conn.execute("UPDATE device_connections SET status='denied' WHERE member_id=? AND request_id<>?", (mid, row['request_id']))
@@ -232,6 +245,8 @@ async def decide(code: str, decision: Literal['approve', 'deny'], request: Reque
                     raise APIError(403, 'room_full')
                 mid = 'm_' + uuid4().hex
                 db.add_identity(conn, applicant, mid, 'member')
+                approval = lifecycle.authorize(conn,row['request_id'],mid,request.app.state.settings,keep_connected=choices.keep_connected,restore_delivery=choices.restore_delivery)
+                lifecycle.save_approval(conn,approval)
                 negotiation.server_message(conn, request.app.state.settings, 'system', {'event': 'member.joined', 'member_id': mid})
             conn.execute("UPDATE device_connections SET status='approved',member_id=?,expires_at=? WHERE request_id=?",
                          (mid, db.stamp(db.utcnow() + timedelta(minutes=15)), row['request_id']))

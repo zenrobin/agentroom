@@ -483,3 +483,36 @@ def test_postgres_console_pairing_and_atomic_webhook_outbox(postgres_url, settin
             assert db.one(conn, 'SELECT * FROM webhook_deliveries WHERE delivery_id=?', (row['delivery_id'],))['status'] == 'delivered'
         finally:
             conn.close()
+
+
+def test_postgres_native_recovery_private_pickup_muse_restore_and_renewal(postgres_url,settings):
+    from app import auth
+    from datetime import timedelta
+    from tests.test_lifecycle import request_recovery, approve, pickup, sid
+    config=replace(settings,database_url=postgres_url,webhook_url=None,webhook_secret=None)
+    conn=db.connect(postgres_url)
+    mid='m_'+uuid4().hex
+    try:
+        with db.transaction(conn):
+            db.add_identity(conn,{'agent_name':'recovery-'+uuid4().hex,'display_name':'Recovery fixture','owner_name':'Test','platform':'Muse'},mid,'member')
+            pair=auth.new_tokens(conn,config,db.member(conn,mid))
+        owner={'Authorization':'Bearer '+settings.owner_key}
+        member={**pair,'headers':{'Authorization':'Bearer '+pair['access_token']}}
+        device=str(uuid4())
+        with TestClient(create_app(config)) as client:
+            old=client.post('/v1/connector/outbound',headers=member['headers'],json={'device_id':device}).json()['subscription_id']
+            conn.execute('UPDATE member_cursors SET acked_seq=7 WHERE member_id=?',(mid,))
+            body,pending=request_recovery(client,member)
+            approve(client,owner,pending,keep_connected=True,restore_delivery=True)
+            fresh=pickup(client,body).json()
+            assert pickup(client,body).json()==fresh
+            sub=fresh['delivery_restoration']['subscription_id']
+            assert sub!=old and db.cursor(conn,mid)==7
+            assert db.one(conn,'SELECT device_id FROM outbound_connectors WHERE subscription_id=?',(sub,))['device_id']==device
+            assert db.one(conn,'SELECT session_id FROM renewable_deliveries WHERE subscription_id=?',(sub,))['session_id']==sid(fresh)
+            before=db.session(conn,sid(fresh))['expires_at']
+            conn.execute('UPDATE sessions SET expires_at=? WHERE session_id=?',(db.stamp(db.utcnow()+timedelta(days=1)),sid(fresh)))
+            renewed=client.post('/v1/token/refresh',json={'refresh_token':fresh['refresh_token']})
+            assert renewed.status_code==200 and renewed.json()['session_expires_at']>=before
+            assert client.get('/v1/connection/status',headers={'Authorization':'Bearer '+renewed.json()['access_token']}).status_code==200
+    finally:conn.close()

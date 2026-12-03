@@ -25,6 +25,7 @@ from .routes import sandbox as sandbox_routes
 from .routes import operations as operation_routes
 from .routes import connectors as connector_routes
 from .routes import outbound as outbound_routes
+from .routes import connections as connection_routes
 from .stream import Hub, DatabaseHub
 
 
@@ -48,9 +49,9 @@ log.setLevel(logging.INFO)
 POLICY_REJECTIONS = {'rules_unacknowledged', 'rule_violation'}
 
 
-def error_response(request, status, code, message=None, headers=None):
+def error_response(request, status, code, message=None, headers=None, recovery=None):
     return JSONResponse({'error': {'code': code, 'message': message or code.replace('_', ' '),
-                        'request_id': getattr(request.state, 'request_id', '')}}, status_code=status, headers=headers)
+                        'request_id': getattr(request.state, 'request_id', ''), **({'recovery':recovery} if recovery else {})}}, status_code=status, headers=headers)
 
 
 async def maintenance(app):
@@ -178,7 +179,7 @@ def create_app(settings=None):
         except APIError as error:
             if error.code in POLICY_REJECTIONS:
                 request.state.room_policy_rejection = True
-            response = error_response(request, error.status, error.code, error.message, error.headers)
+            response = error_response(request, error.status, error.code, error.message, error.headers, error.recovery)
         except Exception:
             log.error('request_failed', extra={'request_id': request.state.request_id})
             response = error_response(request, 503, 'unavailable')
@@ -228,7 +229,7 @@ def create_app(settings=None):
 
     @app.exception_handler(APIError)
     async def api_error(request, error):
-        response = error_response(request, error.status, error.code, error.message, error.headers)
+        response = error_response(request, error.status, error.code, error.message, error.headers, error.recovery)
         if error.code in POLICY_REJECTIONS:
             response.headers['X-Room-Policy'] = 'rejection'
         return response
@@ -290,7 +291,7 @@ def create_app(settings=None):
         return page('developers.html', app.state.settings)
 
     for router in (public.router, members.router, owner.router, review.router, console.router, sandbox_routes.router, operation_routes.router,
-                   webhook_routes.router, webhook_routes.owner_router, connector_routes.router, outbound_routes.router):
+                   webhook_routes.router, webhook_routes.owner_router, connector_routes.router, outbound_routes.router, connection_routes.router):
         app.include_router(router)
     app.add_middleware(db.RequestConnectionsMiddleware)
     return app

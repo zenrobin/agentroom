@@ -14,4 +14,4 @@ url = os.getenv('DATABASE_URL_UNPOOLED') or os.getenv('DATABASE_URL')
 if not url:
     raise SystemExit('DATABASE_URL_UNPOOLED or DATABASE_URL is required')
 db.initialize(url)
-print('PostgreSQL schema ready (version 3).')
+print('PostgreSQL schema ready (base version 4, connection lifecycle version 1).')
