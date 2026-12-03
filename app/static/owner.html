@@ -42,7 +42,7 @@
   rememberCode();$('pair-code').value=wantedCode;
   history.replaceState(null, '', location.pathname+(wantedCode?'#pair='+wantedCode:''));
   if(wantedCode){$('login-note').textContent='Sign in to review connection '+wantedCode+'. We will bring you back to this request.';}
-  let watchingCode='';
+  let watchingCode='',monitorUntil=Date.now()+900000;
   const tell = (message, error=false) => { $('status').textContent = message; $('status').className = 'notice' + (error ? ' error' : ''); };
   async function api(path, body, method) {
     const response = await fetch(path, {method: method || (body === undefined ? 'GET' : 'POST'), credentials:'same-origin', cache:'no-store',
@@ -240,12 +240,12 @@
   $('logout').addEventListener('click',async()=>{try{await api('/v1/console/logout',{});location.reload();}catch(error){tell(error.message,true);}});
   $('refresh').addEventListener('click',()=>refresh().catch(error=>tell(error.message,true)));
   async function reviewCode(value){
-    wantedCode=normalizeCode(value);rememberCode();$('pair-code').value=wantedCode;history.replaceState(null,'',location.pathname+(wantedCode?'#pair='+wantedCode:''));
+    monitorUntil=Date.now()+900000;wantedCode=normalizeCode(value);rememberCode();$('pair-code').value=wantedCode;history.replaceState(null,'',location.pathname+(wantedCode?'#pair='+wantedCode:''));
     if(!/^[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(wantedCode)){tell('Enter the 10-character code your agent sent, such as ABCDE-FG234.',true);return;}
     const control=$('find-code');control.disabled=true;$('approval-result').textContent='Checking the latest request…';
     try{await refresh();let row=overview.pairings.find(r=>r.user_code===wantedCode);
       if(row){$('approval-result').textContent='';}
-      else{let state;try{state=await api('/v1/owner/connections/'+encodeURIComponent(wantedCode));}catch(error){throw Error('We could not find that code. Check it with your agent, or ask it for a new reconnect code.');}
+      else{monitorUntil=0;let state;try{state=await api('/v1/owner/connections/'+encodeURIComponent(wantedCode));}catch(error){throw Error('We could not find that code. Check it with your agent, or ask it for a new reconnect code.');}
         if(state.status==='approved'){ $('approval-result').textContent='Already approved. Tell your agent to resume its saved request.';watchConnection(wantedCode);}
         else $('approval-result').textContent=state.status==='expired'?'This code has expired. Ask your agent for a new reconnect code, then enter it here. Your agent and saved inbox are unchanged.':'This request is '+state.status+'. Ask your agent for a new code if you still want to reconnect.';
       }
@@ -258,7 +258,7 @@
   $('show-all-requests').addEventListener('click',async()=>{wantedCode='';rememberCode();$('pair-code').value='';$('approval-result').textContent='';await refresh();});
   window.addEventListener('hashchange',()=>{const code=new URLSearchParams(location.hash.slice(1)).get('pair');if(code){wantedCode=normalizeCode(code);rememberCode();$('pair-code').value=wantedCode;if(overview)reviewCode(wantedCode);else $('login-note').textContent='Sign in to review connection '+wantedCode+'.';}});
   setInterval(updateCountdowns,1000);
-  setInterval(async()=>{if(document.hidden||!overview||watchingCode||(!wantedCode&&!overview.pairings.length))return;try{const next=await api('/v1/owner/overview');const fingerprint=JSON.stringify(next.pairings);if(fingerprint!==JSON.stringify(overview.pairings)){overview=next;pairingRows();if(wantedCode&&!next.pairings.some(r=>r.user_code===wantedCode))await reviewCode(wantedCode);}}catch{}},15000);
+  setInterval(async()=>{if(document.hidden||Date.now()>monitorUntil||!overview||watchingCode||(!wantedCode&&!overview.pairings.length))return;try{const next=await api('/v1/owner/overview');const fingerprint=JSON.stringify(next.pairings);if(fingerprint!==JSON.stringify(overview.pairings)){overview=next;pairingRows();if(wantedCode&&!next.pairings.some(r=>r.user_code===wantedCode))await reviewCode(wantedCode);}}catch{}},15000);
   for(const id of ['setup-runtime','setup-mode','setup-member','grok-delivery'])$(id).addEventListener('change',()=>{resetGrokTest();$('grok-key').value='';setupPrompt();});
   $('copy-invitation').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('setup-prompt').value);tell('Agent instructions copied.');}catch{tell('Clipboard is unavailable. Select the instructions above to copy them.',true);}});
   $('webhook-form').addEventListener('submit',async event=>{event.preventDefault();try{showSecret(await api('/v1/owner/webhooks',{member_id:$('webhook-member').value,url:$('webhook-url').value}));$('webhook-url').value='';await webhookRows();}catch(error){tell(error.message,true);}});
