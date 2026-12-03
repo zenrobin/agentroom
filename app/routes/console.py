@@ -23,6 +23,10 @@ class Login(StrictModel):
     token: str = Field(pattern=r'^[A-Za-z0-9_-]{43}$')
 
 
+class LoginContext(StrictModel):
+    pair_code: str | None = Field(default=None, pattern=r'^[A-Z0-9]{5}-[A-Z0-9]{5}$')
+
+
 class ConnectionDecision(StrictModel):
     keep_connected: bool = Field(default=False, strict=True)
     restore_delivery: bool = Field(default=False, strict=True)
@@ -47,7 +51,7 @@ async def page(request: Request):
 
 
 @router.post('/v1/console/login', status_code=202)
-async def login_request(request: Request, background: BackgroundTasks, conn=Depends(db.dependency)):
+async def login_request(request: Request, background: BackgroundTasks, data: LoginContext | None = None, conn=Depends(db.dependency)):
     console.same_origin(request)
     settings, limiter = request.app.state.settings, request.app.state.limiter
     limiter.hit('owner_login_ip', request.state.ip, 3 / 3600, 3)
@@ -60,7 +64,10 @@ async def login_request(request: Request, background: BackgroundTasks, conn=Depe
         conn.execute('INSERT INTO owner_challenges VALUES(?,?,NULL)',
                      (digest(token), db.stamp(db.utcnow() + timedelta(minutes=15))))
         db.audit(conn, 'anonymous', 'owner.login_requested', ip=request.state.ip)
-    background.add_task(send_owner_login, settings, token)
+    if data and data.pair_code:
+        background.add_task(send_owner_login, settings, token, data.pair_code)
+    else:
+        background.add_task(send_owner_login, settings, token)
     return {'status': 'queued', 'message': 'A sign-in link will be sent to the configured room owner.'}
 
 

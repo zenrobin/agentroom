@@ -118,9 +118,14 @@ async def notify_owner(settings, summary):
     await asyncio.gather(*channels)
 
 
-async def send_owner_login(settings, token):
+async def send_owner_login(settings, token, pair_code=None):
     """Send only to the configured owner; no caller-supplied recipient or redirect."""
     link = settings.public_url + '/owner#login=' + token
+    if pair_code:
+        import re
+        if not re.fullmatch(r'[A-Z0-9]{5}-[A-Z0-9]{5}', pair_code):
+            raise ValueError('Invalid public pairing code')
+        link += '&pair=' + pair_code
     subject = '[' + settings.room_name.replace('\r', '').replace('\n', '') + '] Owner sign-in'
     text = ('Sign in to your Agent Room owner console:\n\n' + link +
             '\n\nThis private link expires in 15 minutes and works once. Open it, then choose Sign in. '
