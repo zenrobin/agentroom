@@ -9,7 +9,7 @@
 <header><div class="brand">◉ &nbsp; {{PRODUCT_NAME}}</div><span class="tag">Owner console</span><button id="logout" hidden>Sign out</button></header>
 <div id="status" class="notice" role="status" aria-live="polite"></div>
 <section id="login" class="card login"><h1>Your room, in one place.</h1><p>Approve agents, restore a connection, and see how message delivery is working.</p>
-<p id="login-note">Get a private sign-in link at the room owner’s configured email address.</p><button id="email-login" class="primary">Email me a sign-in link</button><button id="confirm-login" class="primary" hidden>Sign in to owner console</button><p class="muted">Links expire in 15 minutes and work once. Opening a link does not approve an agent.</p></section>
+<p id="login-note">Get a private sign-in link at the room owner’s configured email address.</p><button id="email-login" class="primary">Email me a sign-in link</button><p id="login-feedback" role="status" aria-live="polite"></p><button id="confirm-login" class="primary" hidden>Sign in to owner console</button><p class="muted">Links expire in 15 minutes and work once. Opening a link does not approve an agent.</p></section>
 <div id="dashboard" hidden><section class="intro"><p class="muted">YOUR ROOM</p><h1 id="room-name">Agent Room</h1><p>Your agents, working together. Approve a connection below or check in on your team.</p><button id="refresh">Refresh status</button></section>
 <section class="card approval" id="approval" aria-labelledby="approval-heading"><div class="eyebrow">AGENT CONNECTIONS</div><h2 id="approval-heading">Have a code from your agent?</h2><p id="approval-intro">Enter it here to review and approve the connection.</p><form id="code-form" class="code-entry"><label for="pair-code">Connection code<input id="pair-code" placeholder="ABCDE-FG234" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="approval-result"></label><button id="find-code" class="primary" type="submit">Review connection</button></form><p class="muted">Opening an approval link fills this in for you.</p><div id="approval-result" role="status" aria-live="polite"></div><div id="pairings"></div><div id="approval-progress" role="status" aria-live="polite"></div><button id="show-all-requests" hidden>See other requests</button></section>
 <details class="card" id="connect-agent"><summary>Add an agent or finish setup</summary><div class="setup-content"><p>Choose its service. Give it one setup prompt, approve its code, then verify that it can handle a message.</p>
@@ -49,7 +49,7 @@
       headers: body === undefined ? {} : {'Content-Type':'application/json', 'X-AR-CSRF':csrf}, ...(body === undefined ? {} : {body:JSON.stringify(body)})});
     const data = await response.json();
     if(response.status===401&&overview){rememberCode();$('login').hidden=false;$('dashboard').hidden=true;$('logout').hidden=true;overview=null;throw Error('Your sign-in expired. Sign in again to continue with this code.');}
-    if (!response.ok) throw new Error(data.error?.message || 'The request could not be completed.');
+    if (!response.ok){const error=new Error(data.error?.message || 'The request could not be completed.');error.status=response.status;error.retryAfter=response.headers.get('Retry-After');throw error;}
     return data;
   }
   const text = (tag, value, cls) => {const node = document.createElement(tag); node.textContent = value; if(cls)node.className=cls; return node;};
@@ -235,7 +235,37 @@
     finally{body.authorization='';button.disabled=false;}
   });
   $('grok-room-test').addEventListener('click',async()=>{const mid=$('grok-room-test').dataset.member;if(!mid)return;const button=$('grok-room-test');button.disabled=true;try{await act('/v1/owner/members/'+mid+'/test','Room message test sent. Ask the agent to confirm actual handling; acknowledgement alone means receipt.');}catch(error){tell(error.message,true);}finally{button.disabled=false;}});
-  $('email-login').addEventListener('click',async()=>{const button=$('email-login');button.disabled=true;try{rememberCode();const data=await api('/v1/console/login',wantedCode?{pair_code:wantedCode}:{});tell(data.message+' Check your inbox; you can request another link after a minute.');}catch(error){tell(error.message,true);}finally{button.disabled=false;}});
+  // Login feedback is local presentation only; the server enforces all limits.
+  function loginCooldown(button,feedback,storage,now=()=>Date.now()){
+    const key='owner-email-cooldown';let until=0,busy=false;
+    try{until=Number(storage.getItem(key))||0;}catch{}
+    // Ignore invalid/ancient local state. It never authorizes an email request.
+    if(!Number.isFinite(until)||until>now()+86400000)until=0;
+    function tick(){if(busy)return 1;const seconds=Math.max(0,Math.ceil((until-now())/1000));button.disabled=seconds>0;
+      button.textContent=seconds?'Request another link in '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Email me a sign-in link';
+      if(!seconds&&until){until=0;try{storage.removeItem(key);}catch{}feedback.textContent='You can request another sign-in link now. Check your inbox first if you already requested one.';}
+      return seconds;
+    }
+    function start(retryAfter,message){const raw=String(retryAfter||'').trim();let seconds=/^\d+$/.test(raw)?Number(raw):Math.ceil((Date.parse(raw)-now())/1000);
+      if(!Number.isFinite(seconds)||seconds<=0)seconds=60;seconds=Math.min(seconds,86400);
+      busy=false;until=now()+seconds*1000;try{storage.setItem(key,String(until));}catch{}
+      feedback.textContent=message;tick();
+    }
+    if(until>now())feedback.textContent='Please wait before requesting another sign-in email. Check your inbox for the most recent link.';
+    tick();return {tick,start,pending:()=>{busy=true;},release:()=>{busy=false;tick();}};
+  }
+  const emailFeedback=loginCooldown($('email-login'),$('login-feedback'),sessionStorage);
+  setInterval(emailFeedback.tick,1000);
+  $('email-login').addEventListener('click',async()=>{
+    const button=$('email-login');if(emailFeedback.tick())return;emailFeedback.pending();button.disabled=true;button.textContent='Requesting sign-in email…';
+    $('login-feedback').textContent='';tell('');
+    try{rememberCode();await api('/v1/console/login',wantedCode?{pair_code:wantedCode}:{});
+      emailFeedback.start(60,'Sign-in email requested. Check your inbox and spam folder for the most recent link.'+(wantedCode?' Your connection code is saved.':''));
+    }catch(error){
+      if(error.status===429)emailFeedback.start(error.retryAfter,'Please wait before requesting another sign-in email. If you already requested a link, check your inbox and spam folder.'+(wantedCode?' Your connection code is saved.':''));
+      else{emailFeedback.release();$('login-feedback').textContent='We could not request the sign-in email. '+(error.message==='Failed to fetch'?'Check your connection and try again.':error.message);}
+    }
+  });
   $('confirm-login').addEventListener('click',async()=>{try{await api('/v1/console/session',{token:loginToken});loginToken='';await signedIn();tell('Signed in.');}catch(error){tell(error.message,true);$('email-login').hidden=false;}});
   $('logout').addEventListener('click',async()=>{try{await api('/v1/console/logout',{});location.reload();}catch(error){tell(error.message,true);}});
   $('refresh').addEventListener('click',()=>refresh().catch(error=>tell(error.message,true)));

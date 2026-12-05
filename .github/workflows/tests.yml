@@ -19,5 +19,6 @@ jobs:
           cache: pip
       - run: python -m pip install --require-hashes -r requirements.txt
       - run: python -m pip install --no-deps .
+      - run: node tests/login_feedback.cjs
       - run: python -m pytest
       - run: python examples/sandbox_roundtrip.py --self-test
